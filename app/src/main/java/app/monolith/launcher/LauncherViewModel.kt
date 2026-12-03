@@ -55,7 +55,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         private set
 
     /** index into the dim levels used by the UI (0 = none) */
-    var dimLevel by mutableIntStateOf(prefs.getInt("dim", 0))
+    var dimLevel by mutableIntStateOf(
+        if (prefs.getInt("dim_v", 0) < 2) {
+            // Older builds could leave a stored dim level; start clean so the wallpaper is bright.
+            prefs.edit().putInt("dim", 0).putInt("dim_v", 2).apply()
+            0
+        } else prefs.getInt("dim", 0)
+    )
         private set
 
     var iconMono by mutableStateOf(prefs.getBoolean("icon_mono", false))

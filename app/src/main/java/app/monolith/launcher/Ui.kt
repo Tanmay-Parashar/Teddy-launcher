@@ -256,10 +256,10 @@ fun HomeAndDrawer(vm: LauncherViewModel, battery: Battery) {
             .background(Color.Black.copy(alpha = DimLevels[vm.dimLevel % DimLevels.size]))
             .background(
                 androidx.compose.ui.graphics.Brush.verticalGradient(
-                    0f to Color.Black.copy(alpha = 0.45f),
-                    0.45f to Color.Transparent,
-                    0.75f to Color.Transparent,
-                    1f to Color.Black.copy(alpha = 0.4f),
+                    0f to Color.Black.copy(alpha = 0.28f),
+                    0.30f to Color.Transparent,
+                    0.82f to Color.Transparent,
+                    1f to Color.Black.copy(alpha = 0.26f),
                 )
             )
             .draggable(
@@ -334,9 +334,6 @@ fun HomeContent(
     Column(
         modifier
             .fillMaxSize()
-            .pointerInput(Unit) {
-                detectTapGestures(onLongPress = { vm.cycleDim() })
-            }
             .windowInsetsPadding(WindowInsets.systemBars)
             .padding(start = 44.dp, top = 28.dp, end = 24.dp, bottom = 20.dp)
     ) {
