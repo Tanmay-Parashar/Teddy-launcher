@@ -125,6 +125,7 @@ class LockActivity : ComponentActivity() {
         LockDiag.mark(this, "shown")
         applyWake(intent)
         setLandscape(chargingLandscape())
+        CompanionState.request(this)
         if (Build.VERSION.SDK_INT >= 27) {
             setShowWhenLocked(true)
         } else {

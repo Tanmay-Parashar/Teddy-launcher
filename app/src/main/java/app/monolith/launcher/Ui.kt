@@ -22,6 +22,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.grid.items
@@ -407,6 +408,24 @@ fun GlowTile(app: AppItem, vm: LauncherViewModel, pinned: Boolean, size: Dp, onL
                 contentDescription = app.label,
                 modifier = Modifier.size(size * 0.66f).clip(RoundedCornerShape(size * 0.2f)),
             )
+        }
+        val unread = CompanionState.counts[app.pkg] ?: 0
+        if (unread > 0) {
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = 5.dp, y = (-5).dp)
+                    .defaultMinSize(minWidth = 18.dp, minHeight = 18.dp)
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(Color(0xFFFF4D3D))
+                    .padding(horizontal = 5.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    if (unread > 99) "99+" else unread.toString(),
+                    style = TextStyle(color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                )
+            }
         }
         AppMenu(menu, { menu = false }, app, vm, pinned = pinned)
     }

@@ -32,12 +32,15 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: monolith-apk
-          path: app/build/outputs/apk/release/*.apk
+          path: |
+            app/build/outputs/apk/release/*.apk
+            companion/build/outputs/apk/release/*.apk
 
       - name: Publish APK to a GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/release/app-release.apk TeddysLauncher.apk
+          cp companion/build/outputs/apk/release/companion-release.apk TeddyCompanion.apk
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest TeddysLauncher.apk --title "Teddy's Launcher (latest)" --notes "Release build from commit ${GITHUB_SHA::7}"
+          gh release create latest TeddysLauncher.apk TeddyCompanion.apk --title "Teddy's Launcher (latest)" --notes "Release build from commit ${GITHUB_SHA::7}"

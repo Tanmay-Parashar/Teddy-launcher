@@ -189,6 +189,14 @@ private fun SetupScreen(tick: Int) {
         Text("Screen-off last seen: " + remember(tick) { LockDiag.read(ctx, "off") }, style = dim)
         Text("Launch attempted: " + remember(tick) { LockDiag.read(ctx, "try") }, style = dim)
         Text("Lock screen last shown: " + remember(tick) { LockDiag.read(ctx, "shown") }, style = dim)
+        Text(
+            "Companion: " + remember(tick) {
+                if (!CompanionState.installed(ctx)) "not installed"
+                else if (CompanionState.lastAt == 0L) "installed, no data yet (turn on its notification access)"
+                else "receiving (" + CompanionState.total + " notifications)"
+            },
+            style = dim,
+        )
 
         Spacer(Modifier.height(12.dp))
         TextButton(onClick = { ctx.startActivity(Intent(ctx, LockActivity::class.java)) }) {

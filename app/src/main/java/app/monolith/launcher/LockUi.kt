@@ -15,6 +15,8 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -80,6 +82,12 @@ fun LockScreen(
     val showText = prefs.getBoolean("show_text", false)
     var drag by remember { mutableFloatStateOf(0f) }
     val keepOnPref = prefs.getBoolean("lock_keepon", true)
+    val media = CompanionState.media
+    val playing = media?.playing == true
+    var manualNow by remember { mutableStateOf(false) }
+    LaunchedEffect(playing) { if (!playing) manualNow = false }
+    val charging = keepOnPref && battery.charging
+    val showNow = playing && (charging || manualNow)
     val wantLandscape = (keepOnPref && battery.charging) || userLandscape
     LaunchedEffect(wantLandscape) { onOrientation(wantLandscape) }
     val thresholdPx = with(LocalDensity.current) { 140.dp.toPx() }
@@ -110,7 +118,26 @@ fun LockScreen(
                 stacked = !landscape,
                 onRotate = { onUserLandscape(true) },
                 onBack = { onUserLandscape(false) },
+                track = if (showNow) media else null,
             )
+        }
+        if (playing && !charging) {
+            val idx = prefs.getInt("lock_color", 0).coerceIn(0, LockColors.size - 1)
+            val c = LockColors[idx].first
+            val shape = RoundedCornerShape(50)
+            Box(
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 20.dp, bottom = 12.dp)
+                    .size(44.dp)
+                    .clip(shape)
+                    .background(if (manualNow) c.copy(alpha = 0.22f) else Color.Transparent)
+                    .border(1.dp, c.copy(alpha = if (manualNow) 0.9f else 0.45f), shape)
+                    .clickable { manualNow = !manualNow },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("\u266A", style = TextStyle(color = c, fontSize = 20.sp))
+            }
         }
     }
 }
@@ -150,7 +177,13 @@ private val CondensedBold = androidx.compose.ui.text.font.FontFamily(
 )
 
 @Composable
-private fun LockClock(battery: Battery, stacked: Boolean, onRotate: () -> Unit, onBack: () -> Unit) {
+private fun LockClock(
+    battery: Battery,
+    stacked: Boolean,
+    onRotate: () -> Unit,
+    onBack: () -> Unit,
+    track: NowPlaying?,
+) {
     val ctx = LocalContext.current
     val prefs = remember { ctx.getSharedPreferences("teddy", Context.MODE_PRIVATE) }
     val idx = prefs.getInt("lock_color", 0).coerceIn(0, LockColors.size - 1)
@@ -202,7 +235,7 @@ private fun LockClock(battery: Battery, stacked: Boolean, onRotate: () -> Unit, 
         }
     }
 
-    val awake = keepOn && battery.charging
+    val awake = (keepOn && battery.charging) || track != null
     DisposableEffect(awake) {
         val w = ctx.findActivity()?.window
         if (awake && w != null) {
@@ -260,7 +293,9 @@ private fun LockClock(battery: Battery, stacked: Boolean, onRotate: () -> Unit, 
         }
     }
     Box(Modifier.fillMaxSize()) {
-        if (stacked) {
+        if (track != null) {
+            NowPlayingView(track, now.format(DateTimeFormatter.ofPattern("HH:mm")), hc, stacked)
+        } else if (stacked) {
             Column(
                 Modifier.align(Alignment.Center).then(tap),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -311,6 +346,155 @@ private fun LockClock(battery: Battery, stacked: Boolean, onRotate: () -> Unit, 
                 letterSpacing = 3.sp,
             ),
         )
+        val unread = CompanionState.total
+        if (unread > 0) {
+            Row(
+                Modifier.align(Alignment.BottomCenter).padding(bottom = 46.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(6.dp).clip(RoundedCornerShape(50)).background(hc))
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = if (unread == 1) "1 NEW NOTIFICATION" else "$unread NEW NOTIFICATIONS",
+                    style = TextStyle(color = Color(0xFF9A9A9A), fontSize = 11.sp, letterSpacing = 3.sp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AnimatedArt(art: androidx.compose.ui.graphics.ImageBitmap?, dim: androidx.compose.ui.unit.Dp, ring: Color) {
+    val tr = androidx.compose.animation.core.rememberInfiniteTransition(label = "art")
+    val drift by tr.animateFloat(
+        0f, 1f,
+        androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.tween(9000, easing = androidx.compose.animation.core.LinearEasing),
+            androidx.compose.animation.core.RepeatMode.Reverse,
+        ),
+        label = "drift",
+    )
+    val r1 by tr.animateFloat(
+        0f, 1f,
+        androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.tween(3200, easing = androidx.compose.animation.core.LinearOutSlowInEasing),
+        ),
+        label = "r1",
+    )
+    val r2 by tr.animateFloat(
+        0f, 1f,
+        androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.tween(3200, easing = androidx.compose.animation.core.LinearOutSlowInEasing),
+            initialStartOffset = androidx.compose.animation.core.StartOffset(1600),
+        ),
+        label = "r2",
+    )
+    val corner = dim * 0.14f
+    Box(
+        Modifier
+            .size(dim)
+            .drawBehind {
+                for (p in floatArrayOf(r1, r2)) {
+                    val grow = p * 0.2f * this.size.width
+                    drawRoundRect(
+                        color = ring.copy(alpha = 0.45f * (1f - p)),
+                        topLeft = Offset(-grow, -grow),
+                        size = Size(this.size.width + grow * 2, this.size.height + grow * 2),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(corner.toPx() + grow),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()),
+                    )
+                }
+            }
+            .clip(RoundedCornerShape(corner))
+            .background(Color(0xFF1A1A1A)),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (art != null) {
+            Image(
+                bitmap = art,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().graphicsLayer {
+                    val s = 1.06f + 0.12f * drift
+                    scaleX = s
+                    scaleY = s
+                    translationX = -size.width * 0.04f * drift
+                    translationY = -size.height * 0.03f * drift
+                },
+            )
+        } else {
+            Text("\u266A", style = TextStyle(color = ring, fontSize = (dim.value * 0.4f).sp))
+        }
+    }
+}
+
+@Composable
+private fun BoxScope.NowPlayingView(track: NowPlaying, time: String, hc: Color, stacked: Boolean) {
+    val cfg = LocalConfiguration.current
+    val w = cfg.screenWidthDp.toFloat()
+    val h = cfg.screenHeightDp.toFloat()
+    var tick by remember { mutableStateOf(0L) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            tick = android.os.SystemClock.elapsedRealtime()
+            delay(1_000L)
+        }
+    }
+    val frac = if (track.durMs > 0 && tick >= 0) (track.position().toFloat() / track.durMs).coerceIn(0f, 1f) else 0f
+    val timeStyle = TextStyle(
+        fontFamily = CondensedBold,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = (-1).sp,
+        color = hc,
+    )
+    val title = @Composable {
+        Text(
+            track.title,
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            style = TextStyle(color = Color(0xFFF2F2F2), fontSize = 22.sp, fontWeight = FontWeight.Medium),
+        )
+        if (track.artist.isNotBlank()) {
+            Text(
+                track.artist.uppercase(),
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                style = TextStyle(color = Color(0xFF9A9A9A), fontSize = 12.sp, letterSpacing = 2.sp),
+            )
+        }
+        Spacer(Modifier.height(14.dp))
+        Box(Modifier.fillMaxWidth().height(2.dp).background(Color.White.copy(alpha = 0.14f))) {
+            Box(Modifier.fillMaxWidth(frac).height(2.dp).background(hc))
+        }
+    }
+    if (stacked) {
+        val art = minOf(w * 0.62f, h * 0.36f)
+        Column(
+            Modifier.align(Alignment.Center).padding(horizontal = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            AnimatedArt(track.art, art.dp, hc)
+            Spacer(Modifier.height(28.dp))
+            val ts = minOf(h * 0.11f, w * 0.3f)
+            Text(time, style = timeStyle.copy(fontSize = ts.sp, lineHeight = ts.sp))
+            Spacer(Modifier.height(10.dp))
+            Column(Modifier.fillMaxWidth()) { title() }
+        }
+    } else {
+        val art = minOf(h * 0.60f, w * 0.30f)
+        Row(
+            Modifier.align(Alignment.Center),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AnimatedArt(track.art, art.dp, hc)
+            Spacer(Modifier.width(44.dp))
+            Column(Modifier.width((w * 0.42f).dp)) {
+                val ts = minOf(h * 0.26f, w * 0.13f)
+                Text(time, style = timeStyle.copy(fontSize = ts.sp, lineHeight = ts.sp))
+                Spacer(Modifier.height(8.dp))
+                title()
+            }
+        }
     }
 }
 

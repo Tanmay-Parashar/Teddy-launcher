@@ -50,6 +50,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         vm.onResume()
+        CompanionState.request(this)
         val prefs = getSharedPreferences("teddy", MODE_PRIVATE)
         if (prefs.getBoolean("lock_enabled", false) && Settings.canDrawOverlays(this)) {
             startLockService(this)

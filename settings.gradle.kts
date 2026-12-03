@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "TeddysLauncher"
 include(":app")
+include(":companion")
