@@ -6,6 +6,7 @@
         android:protectionLevel="signature" />
     <uses-permission android:name="app.monolith.launcher.permission.COMPANION" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
@@ -58,6 +59,15 @@
             android:name=".CompanionReceiver"
             android:exported="true"
             android:permission="app.monolith.launcher.permission.COMPANION" />
+
+        <receiver
+            android:name=".lock.BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <service
             android:name=".lock.LockService"
