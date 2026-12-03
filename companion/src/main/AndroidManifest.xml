@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <permission
-        android:name="app.monolith.launcher.permission.COMPANION"
-        android:protectionLevel="signature" />
+    <!-- The launcher declares this permission; the companion only uses it. Declaring it in both
+         apps makes Android reject the second install (duplicate permission). -->
     <uses-permission android:name="app.monolith.launcher.permission.COMPANION" />
 
     <queries>
