@@ -42,7 +42,7 @@
         </activity>
 
         <activity
-            android:name=".LockActivity"
+            android:name=".lock.LockActivity"
             android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|uiMode|density"
             android:excludeFromRecents="true"
             android:exported="false"
@@ -51,7 +51,7 @@
             android:taskAffinity="" />
 
         <activity
-            android:name=".LockSetupActivity"
+            android:name=".lock.LockSetupActivity"
             android:exported="false" />
 
         <receiver
@@ -60,7 +60,7 @@
             android:permission="app.monolith.launcher.permission.COMPANION" />
 
         <service
-            android:name=".LockService"
+            android:name=".lock.LockService"
             android:exported="false"
             android:foregroundServiceType="specialUse">
             <property

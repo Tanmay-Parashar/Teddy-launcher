@@ -17,11 +17,13 @@ android {
     }
 
     signingConfigs {
+        // CI injects the real key through environment variables (see docs/SIGNING.md).
+        // Without them, builds fall back to the key in keystore/ so local builds still work.
         create("teddy") {
-            storeFile = rootProject.file("keystore/teddy.jks")
-            storePassword = "teddy-launcher"
-            keyAlias = "teddy"
-            keyPassword = "teddy-launcher"
+            storeFile = System.getenv("KEYSTORE_FILE")?.let { file(it) } ?: rootProject.file("keystore/teddy.jks")
+            storePassword = System.getenv("KEYSTORE_PASSWORD") ?: "teddy-launcher"
+            keyAlias = System.getenv("KEY_ALIAS") ?: "teddy"
+            keyPassword = System.getenv("KEY_PASSWORD") ?: "teddy-launcher"
         }
     }
 

@@ -1,4 +1,6 @@
-package app.monolith.launcher
+package app.monolith.launcher.lock
+
+import app.monolith.launcher.*
 
 import android.content.Context
 import android.content.Intent

@@ -1,5 +1,6 @@
 package app.monolith.launcher
 
+import app.monolith.launcher.lock.startLockService
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent

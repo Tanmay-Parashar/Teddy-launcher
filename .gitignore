@@ -1,5 +1,16 @@
+# Gradle / Android Studio
 .gradle/
+.kotlin/
 build/
 local.properties
 .idea/
 *.iml
+captures/
+
+# Build output and OS noise
+*.apk
+.DS_Store
+
+# Signing keys (the committed keystore/teddy.jks predates this rule; see docs/SIGNING.md)
+*.jks
+*.keystore

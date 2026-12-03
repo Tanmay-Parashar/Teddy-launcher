@@ -46,11 +46,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         private set
 
     /** 0 = white, 1 = black, 2 = red */
-    var homePkgs by mutableStateOf(
-        prefs.getString("home", null)?.split(",")?.filter { it.isNotBlank() } ?: emptyList()
-    )
-        private set
-
     var clockColor by mutableIntStateOf(prefs.getInt("clock_color", 0))
         private set
 
@@ -125,11 +120,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         prefs.edit().putInt("dim", i).apply()
     }
 
-    fun cycleDim() {
-        dimLevel = (dimLevel + 1) % 4
-        prefs.edit().putInt("dim", dimLevel).apply()
-    }
-
     var homeSignal by mutableIntStateOf(0)
         private set
 
@@ -144,27 +134,16 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun pin(pkg: String) {
         dockPkgs = (dockPkgs.filter { it != pkg } + pkg).takeLast(5)
-        homePkgs = homePkgs.filter { it != pkg }
-        saveDock()
-    }
-
-    fun addHome(pkg: String) {
-        homePkgs = (homePkgs.filter { it != pkg } + pkg).takeLast(12)
-        dockPkgs = dockPkgs.filter { it != pkg }
         saveDock()
     }
 
     fun unpin(pkg: String) {
         dockPkgs = dockPkgs.filter { it != pkg }
-        homePkgs = homePkgs.filter { it != pkg }
         saveDock()
     }
 
     private fun saveDock() {
-        prefs.edit()
-            .putString("dock", dockPkgs.joinToString(","))
-            .putString("home", homePkgs.joinToString(","))
-            .apply()
+        prefs.edit().putString("dock", dockPkgs.joinToString(",")).apply()
     }
 
     fun refresh() {
@@ -197,18 +176,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     }
                 }
                 prefs.edit().putInt("dock_v", 2).apply()
-            }
-            if (prefs.getString("home", null) == null && homePkgs.isEmpty()) {
-                val wanted = listOf(
-                    "com.whatsapp", "com.google.android.youtube", "com.instagram.android",
-                    "com.spotify.music", "com.google.android.gm", "com.google.android.apps.maps",
-                    "com.google.android.apps.photos", "com.google.android.calendar",
-                )
-                val picks = wanted.filter { p -> list.any { it.pkg == p } && p !in dockPkgs }
-                if (picks.isNotEmpty()) {
-                    homePkgs = picks
-                    saveDock()
-                }
             }
         }
     }

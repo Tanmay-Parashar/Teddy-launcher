@@ -1,4 +1,6 @@
-package app.monolith.launcher
+package app.monolith.launcher.lock
+
+import app.monolith.launcher.*
 
 import android.app.PendingIntent
 import android.content.Context
@@ -75,11 +77,7 @@ fun LockScreen(
     val ctx = LocalContext.current
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val battery = rememberBattery()
-    val now = rememberNow()
-    val is24 = true
     val prefs = remember { ctx.getSharedPreferences("teddy", Context.MODE_PRIVATE) }
-    val dim = DimLevels[prefs.getInt("dim", 2) % DimLevels.size].coerceAtLeast(0.35f)
-    val showText = prefs.getBoolean("show_text", false)
     var drag by remember { mutableFloatStateOf(0f) }
     val keepOnPref = prefs.getBoolean("lock_keepon", true)
     val media = CompanionState.media
@@ -139,26 +137,6 @@ fun LockScreen(
                 Text("\u266A", style = TextStyle(color = c, fontSize = 20.sp))
             }
         }
-    }
-}
-
-@Composable
-fun rememberWallpaperAccent(): Int {
-    val ctx = LocalContext.current
-    return remember {
-        var out = 0xFFFAC775.toInt()
-        if (android.os.Build.VERSION.SDK_INT >= 27) runCatching {
-            val wm = android.app.WallpaperManager.getInstance(ctx)
-            val c = wm.getWallpaperColors(android.app.WallpaperManager.FLAG_SYSTEM)
-            if (c != null) {
-                val hsv = FloatArray(3)
-                android.graphics.Color.colorToHSV(c.primaryColor.toArgb(), hsv)
-                hsv[1] = hsv[1].coerceIn(0.35f, 0.85f)
-                hsv[2] = 1f
-                out = android.graphics.Color.HSVToColor(hsv)
-            }
-        }
-        out
     }
 }
 
@@ -493,140 +471,6 @@ private fun BoxScope.NowPlayingView(track: NowPlaying, time: String, hc: Color, 
                 Text(time, style = timeStyle.copy(fontSize = ts.sp, lineHeight = ts.sp))
                 Spacer(Modifier.height(8.dp))
                 title()
-            }
-        }
-    }
-}
-
-@Composable
-private fun NotifRow(n: NotifItem, showText: Boolean, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 6.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
-            n.icon?.let {
-                Image(
-                    bitmap = it,
-                    contentDescription = null,
-                    colorFilter = ColorFilter.tint(Color.White),
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-        }
-        Spacer(Modifier.width(12.dp))
-        Column {
-            Text(
-                text = n.app.uppercase(),
-                style = TextStyle(
-                    color = Color.White.copy(alpha = 0.55f),
-                    fontSize = 10.sp,
-                    letterSpacing = 1.2.sp,
-                    fontWeight = FontWeight.Medium,
-                ),
-            )
-            if (n.title.isNotBlank()) {
-                Text(
-                    text = n.title,
-                    maxLines = 1,
-                    style = TextStyle(color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium),
-                )
-            }
-            if (showText && n.text.isNotBlank()) {
-                Text(
-                    text = n.text,
-                    maxLines = 2,
-                    style = TextStyle(color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun MediaCard(m: MediaInfo) {
-    val tc = m.controller.transportControls
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(Color.White.copy(alpha = 0.10f))
-            .padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            Modifier
-                .size(52.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(Color.White.copy(alpha = 0.12f))
-        ) {
-            m.art?.let {
-                Image(
-                    bitmap = it,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
-        }
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = m.title,
-                maxLines = 1,
-                style = TextStyle(color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium),
-            )
-            if (m.artist.isNotBlank()) {
-                Text(
-                    text = m.artist,
-                    maxLines = 1,
-                    style = TextStyle(color = Color.White.copy(alpha = 0.65f), fontSize = 12.sp),
-                )
-            }
-        }
-        ControlIcon(0) { tc.skipToPrevious() }
-        ControlIcon(if (m.playing) 2 else 1) { if (m.playing) tc.pause() else tc.play() }
-        ControlIcon(3) { tc.skipToNext() }
-    }
-}
-
-/** kind: 0 = previous, 1 = play, 2 = pause, 3 = next */
-@Composable
-private fun ControlIcon(kind: Int, onClick: () -> Unit) {
-    Canvas(
-        Modifier
-            .size(40.dp)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onClick,
-            )
-    ) {
-        val w = size.width
-        val h = size.height
-        val c = Color.White
-        fun tri(x1: Float, x2: Float): Path = Path().apply {
-            moveTo(x1 * w, h * 0.28f)
-            lineTo(x1 * w, h * 0.72f)
-            lineTo(x2 * w, h * 0.5f)
-            close()
-        }
-        when (kind) {
-            1 -> drawPath(tri(0.34f, 0.74f), c)
-            2 -> {
-                drawRect(c, Offset(w * 0.30f, h * 0.25f), Size(w * 0.14f, h * 0.5f))
-                drawRect(c, Offset(w * 0.56f, h * 0.25f), Size(w * 0.14f, h * 0.5f))
-            }
-            3 -> {
-                drawPath(tri(0.26f, 0.62f), c)
-                drawRect(c, Offset(w * 0.66f, h * 0.28f), Size(w * 0.06f, h * 0.44f))
-            }
-            else -> {
-                drawRect(c, Offset(w * 0.28f, h * 0.28f), Size(w * 0.06f, h * 0.44f))
-                drawPath(tri(0.74f, 0.38f), c)
             }
         }
     }

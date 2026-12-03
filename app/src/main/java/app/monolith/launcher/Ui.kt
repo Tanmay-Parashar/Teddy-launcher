@@ -36,6 +36,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
+import app.monolith.launcher.lock.LockSetupActivity
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -172,18 +173,6 @@ fun rememberBattery(): Battery {
 }
 
 @Composable
-fun rememberNow(): LocalDateTime {
-    var now by remember { mutableStateOf(LocalDateTime.now()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            now = LocalDateTime.now()
-            delay(60_000L - (System.currentTimeMillis() % 60_000L) + 50L)
-        }
-    }
-    return now
-}
-
-@Composable
 fun rememberNowSeconds(): LocalDateTime {
     var now by remember { mutableStateOf(LocalDateTime.now()) }
     LaunchedEffect(Unit) {
@@ -206,13 +195,8 @@ internal fun greeting(hour: Int): String = when (hour) {
 
 @Composable
 fun LauncherRoot(vm: LauncherViewModel) {
-    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val battery = rememberBattery()
-    if (landscape) {
-        StandBy(battery)
-    } else {
-        HomeAndDrawer(vm, battery)
-    }
+    HomeAndDrawer(vm, battery)
 }
 
 @Composable
@@ -807,156 +791,6 @@ fun AppMenu(
         )
     }
 }
-
-// ---------------------------------------------------------------- StandBy (dial clock)
-
-@Composable
-fun StandBy(battery: Battery) {
-    val ctx = LocalContext.current
-    val view = LocalView.current
-    val now = rememberNow()
-    val night = now.hour >= 22 || now.hour < 6
-    val color = if (night) Color(0xFFB3261E) else Color.White
-    val is24 = true
-
-    DisposableEffect(night, battery.charging) {
-        val window = ctx.findActivity()?.window
-        view.keepScreenOn = battery.charging
-        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
-        if (window != null && controller != null) {
-            controller.systemBarsBehavior =
-                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            controller.hide(WindowInsetsCompat.Type.systemBars())
-            val lp = window.attributes
-            lp.screenBrightness =
-                if (night) 0.04f else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
-            window.attributes = lp
-        }
-        onDispose {
-            view.keepScreenOn = false
-            controller?.show(WindowInsetsCompat.Type.systemBars())
-            if (window != null) {
-                val lp = window.attributes
-                lp.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
-                window.attributes = lp
-            }
-        }
-    }
-
-    // slow pixel shift to protect the AMOLED
-    val shift = ((now.minute % 6) - 3) * 4
-
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(Color.Black),
-        contentAlignment = Alignment.Center,
-    ) {
-        DialClock(
-            now = now,
-            is24 = is24,
-            batteryLevel = battery.level,
-            color = color,
-            modifier = Modifier
-                .size(width = 560.dp, height = 300.dp)
-                .graphicsLayer {
-                    translationX = shift.dp.toPx()
-                    translationY = -shift.dp.toPx()
-                },
-        )
-    }
-}
-
-private fun textPaint(color: Color, sizePx: Float, family: String, align: Paint.Align, spacing: Float = 0f) =
-    Paint().apply {
-        isAntiAlias = true
-        this.color = color.toArgb()
-        textSize = sizePx
-        typeface = Typeface.create(family, Typeface.NORMAL)
-        textAlign = align
-        letterSpacing = spacing
-    }
-
-@Composable
-fun DialClock(
-    now: LocalDateTime,
-    is24: Boolean,
-    batteryLevel: Int,
-    color: Color,
-    modifier: Modifier = Modifier,
-) {
-    val hh = now.format(DateTimeFormatter.ofPattern(if (is24) "HH" else "hh"))
-    val mm = now.format(DateTimeFormatter.ofPattern("mm"))
-    val dateLine = now.format(DateTimeFormatter.ofPattern("d MMM yyyy")).uppercase()
-    val dayLine = now.format(DateTimeFormatter.ofPattern("EEEE")).uppercase()
-    val minute = now.minute
-
-    Canvas(modifier) {
-        val cy = size.height / 2f
-        val hourPaint = textPaint(color, 150.sp.toPx(), "sans-serif-light", Paint.Align.LEFT)
-        val minPaint = textPaint(color, 34.sp.toPx(), "sans-serif", Paint.Align.CENTER)
-        val smallPaint = textPaint(color.copy(alpha = 0.7f), 11.sp.toPx(), "sans-serif-medium", Paint.Align.LEFT, 0.25f)
-        val hourW = hourPaint.measureText(hh)
-        val pillW = 92.dp.toPx()
-        val pillH = 64.dp.toPx()
-        val pillX = hourW + 26.dp.toPx()
-        val pillCx = pillX + pillW / 2f
-        val radius = 170.dp.toPx()
-        val arcCx = pillCx + radius
-
-        drawIntoCanvas { c ->
-            val nc = c.nativeCanvas
-            val hm = hourPaint.fontMetrics
-            nc.drawText(hh, 0f, cy - (hm.ascent + hm.descent) / 2f, hourPaint)
-            val mm2 = minPaint.fontMetrics
-            nc.drawText(mm, pillCx, cy - (mm2.ascent + mm2.descent) / 2f, minPaint)
-        }
-        drawRoundRect(
-            color = color.copy(alpha = 0.85f),
-            topLeft = Offset(pillX, cy - pillH / 2f),
-            size = Size(pillW, pillH),
-            cornerRadius = CornerRadius(pillH / 2f),
-            style = Stroke(width = 1.5.dp.toPx()),
-        )
-
-        // rotary minute dial
-        val labelPaint = textPaint(color, 12.sp.toPx(), "sans-serif-medium", Paint.Align.CENTER)
-        for (d in -8..8) {
-            if (d == 0 || d == 1 || d == -1) continue
-            val ang = Math.toRadians(d * 9.0).toFloat()
-            val px = arcCx - radius * cos(ang)
-            val py = cy - radius * sin(ang)
-            val m = ((minute + d) % 60 + 60) % 60
-            val fade = (1f - kotlin.math.abs(d) / 10f).coerceIn(0.15f, 1f)
-            val major = m % 5 == 0
-            val len = (if (major) 14.dp else 7.dp).toPx()
-            drawLine(
-                color = color.copy(alpha = fade * 0.8f),
-                start = Offset(px, py),
-                end = Offset(px + len * cos(ang), py + len * sin(ang)),
-                strokeWidth = 1.dp.toPx(),
-            )
-            if (major) {
-                val lx = px + 30.dp.toPx() * cos(ang)
-                val ly = py + 30.dp.toPx() * sin(ang)
-                labelPaint.alpha = (fade * 255).toInt()
-                drawIntoCanvas { c ->
-                    c.nativeCanvas.drawText("%02d".format(m), lx, ly + 4.sp.toPx(), labelPaint)
-                }
-            }
-        }
-
-        // date block
-        val dx = arcCx + 20.dp.toPx()
-        drawIntoCanvas { c ->
-            val nc = c.nativeCanvas
-            nc.drawText(dateLine, dx, cy - 6.dp.toPx(), smallPaint)
-            nc.drawText(dayLine, dx, cy + 14.dp.toPx(), smallPaint)
-            nc.drawText("$batteryLevel%", dx, cy + 40.dp.toPx(), smallPaint)
-        }
-    }
-}
-
 
 // ---------------------------------------------------------------- settings / first run
 
