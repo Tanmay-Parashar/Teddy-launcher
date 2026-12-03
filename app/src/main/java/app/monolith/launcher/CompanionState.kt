@@ -81,3 +81,17 @@ class CompanionReceiver : BroadcastReceiver() {
         } else null
     }
 }
+
+/** Double-tap lock: the companion's accessibility service does the actual locking. */
+fun lockScreenNow(ctx: Context) {
+    if (!CompanionState.installed(ctx)) return
+    ctx.getSharedPreferences("teddy", Context.MODE_PRIVATE)
+        .edit().putLong("deliberate_lock", System.currentTimeMillis()).apply()
+    runCatching {
+        ctx.sendBroadcast(
+            Intent("app.monolith.companion.LOCK")
+                .setComponent(ComponentName(COMPANION_PKG, "$COMPANION_PKG.LockReceiver")),
+            COMPANION_PERM,
+        )
+    }
+}

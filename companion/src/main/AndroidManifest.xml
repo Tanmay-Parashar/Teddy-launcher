@@ -35,6 +35,24 @@
             </intent-filter>
         </service>
 
+        <service
+            android:name=".LockAccessibilityService"
+            android:exported="true"
+            android:label="Teddy double-tap lock"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/lock_service" />
+        </service>
+
+        <receiver
+            android:name=".LockReceiver"
+            android:exported="true"
+            android:permission="app.monolith.launcher.permission.COMPANION" />
+
         <receiver
             android:name=".RequestReceiver"
             android:exported="true"

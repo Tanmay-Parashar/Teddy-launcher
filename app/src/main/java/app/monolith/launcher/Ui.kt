@@ -318,9 +318,9 @@ fun HomeContent(
     val is24 = true
     val color = ClockColors[vm.clockColor % ClockColors.size]
     val shadow = Shadow(
-        color = if (vm.clockColor == 1) Color.White.copy(alpha = 0.25f) else Color.Black.copy(alpha = 0.45f),
+        color = if (vm.clockColor == 1) Color.White.copy(alpha = 0.25f) else Color.Black.copy(alpha = 0.6f),
         offset = Offset(0f, 2f),
-        blurRadius = 12f,
+        blurRadius = 18f,
     )
     val small = TextStyle(
         color = color.copy(alpha = 0.85f),
@@ -330,10 +330,14 @@ fun HomeContent(
         shadow = shadow,
     )
     val apps = vm.dockPkgs.mapNotNull { p -> vm.apps.firstOrNull { it.pkg == p } }
+    val ctxForLock = LocalContext.current
 
     Column(
         modifier
             .fillMaxSize()
+            .pointerInput(Unit) {
+                detectTapGestures(onDoubleTap = { lockScreenNow(ctxForLock) })
+            }
             .windowInsetsPadding(WindowInsets.systemBars)
             .padding(start = 44.dp, top = 28.dp, end = 24.dp, bottom = 20.dp)
     ) {
@@ -452,37 +456,37 @@ fun ClockBlock(color: Color, accent: Color, shadow: Shadow, small: TextStyle, is
             color = color.copy(alpha = 0.9f),
             fontFamily = serif,
             fontStyle = italic,
-            fontSize = 26.sp,
+            fontSize = 32.sp,
             shadow = shadow,
         ),
     )
+    Spacer(Modifier.height(2.dp))
     Row(verticalAlignment = Alignment.Bottom) {
         Text(
             text = now.dayOfMonth.toString().padStart(2, '0'),
             style = TextStyle(
                 color = color,
-                fontSize = 132.sp,
-                lineHeight = 128.sp,
-                fontWeight = FontWeight.Thin,
-                letterSpacing = (-6).sp,
+                fontSize = 56.sp,
+                lineHeight = 56.sp,
+                fontWeight = FontWeight.ExtraLight,
+                letterSpacing = (-1).sp,
                 fontFeatureSettings = tnum,
                 shadow = shadow,
             ),
         )
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(10.dp))
         Text(
-            text = now.format(DateTimeFormatter.ofPattern("MMMM")).lowercase(),
-            modifier = Modifier.padding(bottom = 22.dp),
+            text = now.format(DateTimeFormatter.ofPattern("MMMM")).uppercase(),
+            modifier = Modifier.padding(bottom = 9.dp),
             style = TextStyle(
-                color = color.copy(alpha = 0.7f),
-                fontFamily = serif,
-                fontStyle = italic,
-                fontSize = 22.sp,
+                color = color.copy(alpha = 0.8f),
+                fontSize = 12.sp,
+                letterSpacing = 4.sp,
                 shadow = shadow,
             ),
         )
     }
-    Spacer(Modifier.height(10.dp))
+    Spacer(Modifier.height(14.dp))
     Box(
         Modifier
             .width(40.dp)
@@ -495,19 +499,19 @@ fun ClockBlock(color: Color, accent: Color, shadow: Shadow, small: TextStyle, is
             text = now.format(DateTimeFormatter.ofPattern(if (is24) "HH:mm" else "h:mm")),
             style = TextStyle(
                 color = color,
-                fontSize = 40.sp,
+                fontSize = 46.sp,
                 fontWeight = FontWeight.ExtraLight,
-                letterSpacing = 3.sp,
+                letterSpacing = 2.sp,
                 fontFeatureSettings = tnum,
                 shadow = shadow,
             ),
         )
         Text(
             text = now.format(DateTimeFormatter.ofPattern(":ss")),
-            modifier = Modifier.padding(start = 2.dp, bottom = 2.dp),
+            modifier = Modifier.padding(start = 3.dp, bottom = 6.dp),
             style = TextStyle(
                 color = accent,
-                fontSize = 40.sp,
+                fontSize = 22.sp,
                 fontWeight = FontWeight.ExtraLight,
                 letterSpacing = 3.sp,
                 fontFeatureSettings = tnum,

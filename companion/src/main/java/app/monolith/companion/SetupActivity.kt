@@ -59,6 +59,12 @@ class SetupActivity : Activity() {
             setOnClickListener { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
         })
         col.addView(text("Switch on Teddy Companion in the list.", 12f, 0xFF8A8A8A.toInt()))
+        col.addView(text("3. Optional: double-tap to lock", 13f, 0xFF8A8A8A.toInt()))
+        col.addView(Button(this).apply {
+            text = "Open accessibility"
+            setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+        })
+        col.addView(text("Open Installed apps, then switch on Teddy double-tap lock. It only locks the screen.", 12f, 0xFF8A8A8A.toInt()))
         setContentView(col)
     }
 
@@ -66,6 +72,9 @@ class SetupActivity : Activity() {
         super.onResume()
         val enabled = Settings.Secure.getString(contentResolver, "enabled_notification_listeners")
             ?.contains(packageName) == true
-        status.text = if (enabled) "Status: notification access is ON" else "Status: notification access is OFF"
+        val acc = Settings.Secure.getString(contentResolver, "enabled_accessibility_services")
+            ?.contains(packageName) == true
+        status.text = (if (enabled) "Notification access: ON" else "Notification access: OFF") +
+            "\n" + (if (acc) "Double-tap lock: ON" else "Double-tap lock: OFF")
     }
 }

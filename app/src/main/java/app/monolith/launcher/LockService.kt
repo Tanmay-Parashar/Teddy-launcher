@@ -143,7 +143,9 @@ class LockService : Service() {
         val now = System.currentTimeMillis()
         // While charging, wake the screen straight back up so the clock stays always-on.
         // Screen turning off again within 3s of our wake means a deliberate double press: let it sleep.
-        val wake = keepOn && isCharging() && now - lastWake > 3_000L
+        val deliberate = now - getSharedPreferences("teddy", Context.MODE_PRIVATE)
+            .getLong("deliberate_lock", 0L) < 3_000L
+        val wake = keepOn && isCharging() && now - lastWake > 3_000L && !deliberate
         if (wake) lastWake = now
         val i = Intent(this, LockActivity::class.java).addFlags(
             Intent.FLAG_ACTIVITY_NEW_TASK or
