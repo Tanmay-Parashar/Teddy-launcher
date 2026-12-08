@@ -237,13 +237,14 @@ fun HomeAndDrawer(vm: LauncherViewModel, battery: Battery) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = DimLevels[vm.dimLevel % DimLevels.size]))
+            .background(Color.Black.copy(alpha = (0.16f + DimLevels[vm.dimLevel % DimLevels.size]).coerceAtMost(0.8f)))
             .background(
                 androidx.compose.ui.graphics.Brush.verticalGradient(
-                    0f to Color.Black.copy(alpha = 0.28f),
-                    0.30f to Color.Transparent,
-                    0.82f to Color.Transparent,
-                    1f to Color.Black.copy(alpha = 0.26f),
+                    0f to Color.Black.copy(alpha = 0.34f),
+                    0.22f to Color.Black.copy(alpha = 0.22f),
+                    0.46f to Color.Transparent,
+                    0.80f to Color.Transparent,
+                    1f to Color.Black.copy(alpha = 0.30f),
                 )
             )
             .draggable(
@@ -302,9 +303,9 @@ fun HomeContent(
     val is24 = true
     val color = ClockColors[vm.clockColor % ClockColors.size]
     val shadow = Shadow(
-        color = if (vm.clockColor == 1) Color.White.copy(alpha = 0.25f) else Color.Black.copy(alpha = 0.6f),
+        color = if (vm.clockColor == 1) Color.White.copy(alpha = 0.25f) else Color.Black.copy(alpha = 0.75f),
         offset = Offset(0f, 2f),
-        blurRadius = 18f,
+        blurRadius = 24f,
     )
     val small = TextStyle(
         color = color.copy(alpha = 0.85f),
@@ -452,7 +453,7 @@ fun ClockBlock(color: Color, accent: Color, shadow: Shadow, small: TextStyle, is
                 color = color,
                 fontSize = 56.sp,
                 lineHeight = 56.sp,
-                fontWeight = FontWeight.ExtraLight,
+                fontWeight = FontWeight.Light,
                 letterSpacing = (-1).sp,
                 fontFeatureSettings = tnum,
                 shadow = shadow,
@@ -463,8 +464,9 @@ fun ClockBlock(color: Color, accent: Color, shadow: Shadow, small: TextStyle, is
             text = now.format(DateTimeFormatter.ofPattern("MMMM")).uppercase(),
             modifier = Modifier.padding(bottom = 9.dp),
             style = TextStyle(
-                color = color.copy(alpha = 0.8f),
+                color = color.copy(alpha = 0.95f),
                 fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
                 letterSpacing = 4.sp,
                 shadow = shadow,
             ),
@@ -484,7 +486,7 @@ fun ClockBlock(color: Color, accent: Color, shadow: Shadow, small: TextStyle, is
             style = TextStyle(
                 color = color,
                 fontSize = 46.sp,
-                fontWeight = FontWeight.ExtraLight,
+                fontWeight = FontWeight.Light,
                 letterSpacing = 2.sp,
                 fontFeatureSettings = tnum,
                 shadow = shadow,
@@ -496,7 +498,7 @@ fun ClockBlock(color: Color, accent: Color, shadow: Shadow, small: TextStyle, is
             style = TextStyle(
                 color = accent,
                 fontSize = 22.sp,
-                fontWeight = FontWeight.ExtraLight,
+                fontWeight = FontWeight.Medium,
                 letterSpacing = 3.sp,
                 fontFeatureSettings = tnum,
                 shadow = shadow,
