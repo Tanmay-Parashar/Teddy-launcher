@@ -2,7 +2,7 @@
 
 ## 1. Install Teddy Lock
 1. Open `TeddysLauncher.apk` from the latest release and allow installs from your browser or file manager if asked.
-2. Keep your normal launcher as the home app. Teddy Lock has no home screen; open its icon for the lock settings, or use
+2. Teddy Lock has no home screen of its own. Set it as the home app (step 3 in its settings); it passes straight through to your normal launcher. Open its icon for the lock settings, or use
    Settings, Apps, Default apps, Home app.
 
 ## 2. Turn on the custom lock screen (optional)

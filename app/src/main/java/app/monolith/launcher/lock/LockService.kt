@@ -93,7 +93,6 @@ class LockService : Service() {
         ServiceCompat.startForeground(this, 1, n, type)
 
         running = true
-        markCompanionPresent(this)
         addOverlay()
         ContextCompat.registerReceiver(
             this,
