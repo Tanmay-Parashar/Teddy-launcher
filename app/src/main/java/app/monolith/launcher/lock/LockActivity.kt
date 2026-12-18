@@ -33,6 +33,12 @@ import androidx.core.view.WindowInsetsControllerCompat
 
 class LockActivity : ComponentActivity() {
 
+    companion object {
+        /** When the service last reached this activity; lets it tell if Android blocked a background launch. */
+        @Volatile
+        var lastSeen = 0L
+    }
+
     private val unlockReceiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
             closeNow()
@@ -125,6 +131,7 @@ class LockActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         LockDiag.mark(this, "shown")
+        lastSeen = System.currentTimeMillis()
         val appCtx = applicationContext
         val prevHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
@@ -166,6 +173,7 @@ class LockActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        lastSeen = System.currentTimeMillis()
         setIntent(intent)
         applyWake(intent)
         userLandscape = false

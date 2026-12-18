@@ -173,6 +173,7 @@ private fun SetupScreen(tick: Int) {
         Text("Screen-off last seen: " + remember(tick) { LockDiag.read(ctx, "off") }, style = dim)
         Text("Launch attempted: " + remember(tick) { LockDiag.read(ctx, "try") }, style = dim)
         Text("Lock screen last shown: " + remember(tick) { LockDiag.read(ctx, "shown") }, style = dim)
+        Text("Last launch: " + remember(tick) { LockDiag.readNote(ctx, "launch") }, style = dim)
         Text("Last error: " + remember(tick) { LockDiag.readNote(ctx, "err") }, style = dim)
         Text("Last crash: " + remember(tick) { LockDiag.readNote(ctx, "crash") }, style = dim)
         Text(

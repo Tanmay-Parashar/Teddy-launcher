@@ -133,8 +133,8 @@ class LockService : Service() {
             return
         }
         val lp = WindowManager.LayoutParams(
-            1,
-            1,
+            2,
+            2,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
@@ -142,7 +142,7 @@ class LockService : Service() {
             PixelFormat.TRANSLUCENT,
         ).apply { gravity = Gravity.START or Gravity.TOP }
         runCatching {
-            val v = View(this)
+            val v = View(this).apply { setBackgroundColor(0x01000000) }
             getSystemService(WindowManager::class.java).addView(v, lp)
             overlay = v
         }
@@ -177,5 +177,10 @@ class LockService : Service() {
                 Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
         ).putExtra("wake", wake)
         runCatching { startActivity(i) }.onFailure { LockDiag.note(this, "err", "Launch failed: $it") }
+        // startActivity from the background can be dropped silently; check whether it arrived.
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            val ok = LockActivity.lastSeen >= now
+            LockDiag.note(this, "launch", if (ok) "ok" else "BLOCKED by Android (background start)")
+        }, 900L)
     }
 }
