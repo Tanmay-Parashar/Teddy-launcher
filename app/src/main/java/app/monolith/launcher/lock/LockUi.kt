@@ -303,7 +303,7 @@ private fun LockClock(
             }
         } else {
             val place = if (stacked) {
-                Modifier.align(Alignment.TopCenter).padding(top = (h * 0.347f - size * 0.15f - 24f).dp)
+                Modifier.align(Alignment.TopCenter).padding(top = (h * 0.372f - size * 0.15f - 24f).dp)
             } else {
                 Modifier.align(Alignment.CenterStart).padding(start = (w * 0.06f).dp)
             }
