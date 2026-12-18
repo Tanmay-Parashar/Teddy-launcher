@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
@@ -237,7 +238,7 @@ private fun LockClock(
     val w = cfg.screenWidthDp.toFloat()
     val h = cfg.screenHeightDp.toFloat()
     val size by androidx.compose.animation.core.animateFloatAsState(
-        targetValue = if (stacked) w * 0.44f else minOf(h * 0.55f, w * 0.22f),
+        targetValue = if (stacked) w * 0.42f else minOf(h * 0.55f, w * 0.22f),
         animationSpec = androidx.compose.animation.core.tween(450, easing = androidx.compose.animation.core.FastOutSlowInEasing),
         label = "size",
     )
@@ -282,7 +283,7 @@ private fun LockClock(
             tapTick++
         }
     }
-    val dateText = now.format(DateTimeFormatter.ofPattern("EEE  MMM d")).uppercase()
+    val dateText = now.format(DateTimeFormatter.ofPattern("EEE, MMM d")).uppercase()
     val unread = CompanionState.total
     val notifText = if (unread == 1) "1 NEW NOTIFICATION" else "$unread NEW NOTIFICATIONS"
     val small = TextStyle(color = Cream.copy(alpha = 0.85f), fontSize = 12.sp, letterSpacing = 3.sp)
@@ -318,12 +319,21 @@ private fun LockClock(
                             indication = null,
                         ) { onBack() }
                         .padding(vertical = 6.dp),
-                    style = small.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
+                    style = TextStyle(
+                        color = Cream,
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.Medium,
+                        letterSpacing = 3.sp,
+                    ),
                 )
                 if (stacked) {
-                    Text(now.format(DateTimeFormatter.ofPattern("HH:mm")), modifier = tap, style = digit)
+                    Text(
+                        now.format(DateTimeFormatter.ofPattern("HH:mm")),
+                        modifier = tap.offset(y = (-size * 0.24f).dp),
+                        style = digit,
+                    )
                 } else {
-                    Row(modifier = tap, verticalAlignment = Alignment.Bottom) {
+                    Row(modifier = tap.offset(y = (-size * 0.24f).dp), verticalAlignment = Alignment.Bottom) {
                         Text(now.format(DateTimeFormatter.ofPattern("HH:mm")), style = digit)
                         androidx.compose.animation.AnimatedVisibility(
                             visible = showSec,
