@@ -89,6 +89,10 @@ private fun SetupScreen(tick: Int) {
     }
     var enabled by remember { mutableStateOf(prefs.getBoolean("lock_enabled", false)) }
     val pkgUri = Uri.parse("package:${ctx.packageName}")
+    // Coming back from the permission screen: make sure the service is running with its overlay.
+    androidx.compose.runtime.LaunchedEffect(tick, overlayOk) {
+        if (enabled && overlayOk) startLockService(ctx)
+    }
 
     Column(
         Modifier
@@ -169,6 +173,8 @@ private fun SetupScreen(tick: Int) {
         Text("Screen-off last seen: " + remember(tick) { LockDiag.read(ctx, "off") }, style = dim)
         Text("Launch attempted: " + remember(tick) { LockDiag.read(ctx, "try") }, style = dim)
         Text("Lock screen last shown: " + remember(tick) { LockDiag.read(ctx, "shown") }, style = dim)
+        Text("Last error: " + remember(tick) { LockDiag.readNote(ctx, "err") }, style = dim)
+        Text("Last crash: " + remember(tick) { LockDiag.readNote(ctx, "crash") }, style = dim)
         Text(
             "Companion: " + remember(tick) {
                 if (!CompanionState.installed(ctx)) "not installed"

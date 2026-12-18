@@ -33,6 +33,15 @@ object LockDiag {
             .edit().putLong("diag_$key", System.currentTimeMillis()).apply()
     }
 
+    /** Short text note (last error / crash) that the setup screen shows. */
+    fun note(ctx: Context, key: String, msg: String) {
+        ctx.getSharedPreferences("teddy", Context.MODE_PRIVATE)
+            .edit().putString("note_$key", msg.take(700)).commit()
+    }
+
+    fun readNote(ctx: Context, key: String): String =
+        ctx.getSharedPreferences("teddy", Context.MODE_PRIVATE).getString("note_$key", null) ?: "none"
+
     fun read(ctx: Context, key: String): String {
         val t = ctx.getSharedPreferences("teddy", Context.MODE_PRIVATE).getLong("diag_$key", 0L)
         if (t == 0L) return "never"
@@ -93,7 +102,12 @@ class LockService : Service() {
         )
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // The service can already be running from before "Display over other apps" was granted,
+        // in which case onCreate skipped the overlay. Add it now.
+        ensureOverlay()
+        return START_STICKY
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -109,8 +123,15 @@ class LockService : Service() {
      * A 1px invisible overlay window counts as "app has a visible window", which Android needs to
      * allow starting an activity from the background.
      */
+    private fun ensureOverlay() {
+        if (overlay == null) addOverlay()
+    }
+
     private fun addOverlay() {
-        if (!Settings.canDrawOverlays(this)) return
+        if (!Settings.canDrawOverlays(this)) {
+            LockDiag.note(this, "err", "Display over other apps is off")
+            return
+        }
         val lp = WindowManager.LayoutParams(
             1,
             1,
@@ -140,6 +161,7 @@ class LockService : Service() {
             LockDiag.mark(this, "skipcall")
             return
         }
+        ensureOverlay()
         LockDiag.mark(this, "try")
         val keepOn = getSharedPreferences("teddy", Context.MODE_PRIVATE).getBoolean("lock_keepon", true)
         val now = System.currentTimeMillis()
@@ -154,6 +176,6 @@ class LockService : Service() {
                 Intent.FLAG_ACTIVITY_NO_ANIMATION or
                 Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
         ).putExtra("wake", wake)
-        runCatching { startActivity(i) }
+        runCatching { startActivity(i) }.onFailure { LockDiag.note(this, "err", "Launch failed: $it") }
     }
 }

@@ -125,6 +125,12 @@ class LockActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         LockDiag.mark(this, "shown")
+        val appCtx = applicationContext
+        val prevHandler = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { t, e ->
+            runCatching { LockDiag.note(appCtx, "crash", e.stackTraceToString()) }
+            prevHandler?.uncaughtException(t, e)
+        }
         applyWake(intent)
         setLandscape(chargingLandscape())
         CompanionState.request(this)
