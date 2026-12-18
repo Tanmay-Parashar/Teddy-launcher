@@ -133,8 +133,8 @@ class LockService : Service() {
             return
         }
         val lp = WindowManager.LayoutParams(
-            2,
-            2,
+            1,
+            1,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
@@ -142,7 +142,7 @@ class LockService : Service() {
             PixelFormat.TRANSLUCENT,
         ).apply { gravity = Gravity.START or Gravity.TOP }
         runCatching {
-            val v = View(this).apply { setBackgroundColor(0x01000000) }
+            val v = View(this)
             getSystemService(WindowManager::class.java).addView(v, lp)
             overlay = v
         }
