@@ -1,8 +1,8 @@
 # Setup guide
 
-## 1. Install the launcher
+## 1. Install Teddy Lock
 1. Open `TeddysLauncher.apk` from the latest release and allow installs from your browser or file manager if asked.
-2. Press Home and pick **Teddy's Launcher** as your home app, or use
+2. Keep your normal launcher as the home app. Teddy Lock has no home screen; open its icon for the lock settings, or use
    Settings, Apps, Default apps, Home app.
 
 ## 2. Turn on the custom lock screen (optional)
@@ -27,4 +27,3 @@ The launcher's lock settings show a Companion line that says whether data is arr
 ## Tips
 - Turn auto-rotate **off**. The lock screen rotates itself while charging and when you tap the time.
 - To really put the screen to sleep while charging, press power twice quickly, or use double-tap lock.
-- After a system update, check that Teddy's Launcher is still the default home app.

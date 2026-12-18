@@ -1,9 +1,9 @@
-# Teddy's Launcher
+# Teddy Lock
 
 [![Build and release](../../actions/workflows/build.yml/badge.svg)](../../actions/workflows/build.yml)
 
-A minimal, editorial Android launcher with its own lock screen, built with Kotlin and Jetpack Compose.
-Two apps: the **launcher** and a small **companion** that supplies notifications, now-playing info and double-tap lock.
+A custom Android lock screen with a depth-effect clock, now-playing mode and a moving light, built with Kotlin and Jetpack Compose. It runs alongside your normal launcher.
+Two apps: **Teddy Lock** and a small **companion** that supplies notifications, now-playing info and double-tap lock.
 
 ## Features
 
@@ -27,8 +27,8 @@ Two apps: the **launcher** and a small **companion** that supplies notifications
 ## Project layout
 
 ```
-app/        The launcher
-  launcher/            Home screen, app drawer, settings, view model
+app/        The lock screen app
+  launcher/            Entry point that opens the lock settings
   launcher/lock/       Lock screen: overlay activity, foreground service, UI, setup screen
   launcher/CompanionState.kt   Receives data from the companion
 companion/  Notification and media listener, accessibility lock action, setup screen

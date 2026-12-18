@@ -15,6 +15,11 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -120,8 +125,7 @@ fun LockScreen(
             )
         }
         if (playing && !charging) {
-            val idx = prefs.getInt("lock_color", 0).coerceIn(0, LockColors.size - 1)
-            val c = LockColors[idx].first
+            val c = Cream
             val shape = RoundedCornerShape(50)
             Box(
                 Modifier
@@ -140,15 +144,8 @@ fun LockScreen(
     }
 }
 
-/** (hours colour, minutes colour). Same colour = single-tone clock. */
-internal val LockColors = listOf(
-    Color(0xFF6AB7FF) to Color(0xFF6AB7FF), // sky blue (default)
-    Color(0xFF6FCF63) to Color(0xFF6FCF63), // lime green
-    Color(0xFFE56FD0) to Color(0xFFA982F2), // pink + purple
-    Color(0xFFFFB340) to Color(0xFFFFB340), // amber
-    Color(0xFF5EE6D0) to Color(0xFF5EE6D0), // mint
-    Color(0xFFFF4D3D) to Color(0xFFFF4D3D), // night red
-)
+internal val Cream = Color(0xFFFFF4E6)
+private val Accent = Color(0xFFE61623)
 
 private val CondensedBold = androidx.compose.ui.text.font.FontFamily(
     androidx.compose.ui.text.font.Font(R.font.barlow_condensed_bold, FontWeight.Bold)
@@ -164,8 +161,8 @@ private fun LockClock(
 ) {
     val ctx = LocalContext.current
     val prefs = remember { ctx.getSharedPreferences("teddy", Context.MODE_PRIVATE) }
-    val idx = prefs.getInt("lock_color", 0).coerceIn(0, LockColors.size - 1)
-    val (hc, mc) = LockColors[idx]
+    val hc = Cream
+    val mc = Cream
     val keepOn = prefs.getBoolean("lock_keepon", true)
 
     var showSec by remember { mutableStateOf(false) }
@@ -236,17 +233,11 @@ private fun LockClock(
         }
     }
 
+    val cfg = LocalConfiguration.current
+    val w = cfg.screenWidthDp.toFloat()
+    val h = cfg.screenHeightDp.toFloat()
     val size by androidx.compose.animation.core.animateFloatAsState(
-        targetValue = run {
-            val cfg = androidx.compose.ui.platform.LocalConfiguration.current
-            val w = cfg.screenWidthDp.toFloat()
-            val h = cfg.screenHeightDp.toFloat()
-            if (stacked) {
-                if (showSec) minOf(h * 0.22f, w * 0.45f) else minOf(h * 0.30f, w * 0.62f)
-            } else {
-                if (showSec) minOf(h * 0.50f, w * 0.225f) else minOf(h * 0.80f, w * 0.36f)
-            }
-        },
+        targetValue = if (stacked) w * 0.44f else minOf(h * 0.55f, w * 0.22f),
         animationSpec = androidx.compose.animation.core.tween(450, easing = androidx.compose.animation.core.FastOutSlowInEasing),
         label = "size",
     )
@@ -257,9 +248,30 @@ private fun LockClock(
         lineHeight = size.sp,
         letterSpacing = (-2).sp,
         fontFeatureSettings = "tnum",
+        color = hc,
     )
-    val colonColor = if (hc == mc) hc else Color(0xFF9A9A9A)
-
+    // Slow float so no pixel holds the same edge for hours (OLED burn-in).
+    val tr = androidx.compose.animation.core.rememberInfiniteTransition(label = "float")
+    val fy by tr.animateFloat(
+        -8f, 8f,
+        androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.tween(41_000, easing = androidx.compose.animation.core.LinearEasing),
+            androidx.compose.animation.core.RepeatMode.Reverse,
+        ),
+        label = "fy",
+    )
+    val fx by tr.animateFloat(
+        -5f, 5f,
+        androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.tween(29_000, easing = androidx.compose.animation.core.LinearEasing),
+            androidx.compose.animation.core.RepeatMode.Reverse,
+        ),
+        label = "fx",
+    )
+    val floatMod = Modifier.graphicsLayer {
+        translationX = fx.dp.toPx()
+        translationY = fy.dp.toPx()
+    }
     val tap = Modifier.clickable(
         interactionSource = remember { MutableInteractionSource() },
         indication = null,
@@ -270,75 +282,123 @@ private fun LockClock(
             tapTick++
         }
     }
+    val dateText = now.format(DateTimeFormatter.ofPattern("EEE  MMM d")).uppercase()
+    val unread = CompanionState.total
+    val notifText = if (unread == 1) "1 NEW NOTIFICATION" else "$unread NEW NOTIFICATIONS"
+    val small = TextStyle(color = Cream.copy(alpha = 0.85f), fontSize = 12.sp, letterSpacing = 3.sp)
+
     Box(Modifier.fillMaxSize()) {
+        Image(
+            painter = painterResource(if (stacked) R.drawable.lock_bg else R.drawable.lock_land_bg),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize(),
+        )
+        BeamSweep(if (stacked) R.drawable.lock_beam else R.drawable.lock_land_beam)
         if (track != null) {
-            NowPlayingView(track, now.format(DateTimeFormatter.ofPattern("HH:mm")), hc, stacked)
-        } else if (stacked) {
-            Column(
-                Modifier.align(Alignment.Center).then(tap),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(now.format(DateTimeFormatter.ofPattern("HH")), style = digit.copy(color = hc))
-                Text(now.format(DateTimeFormatter.ofPattern("mm")), style = digit.copy(color = mc))
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = showSec,
-                    enter = androidx.compose.animation.expandVertically() + androidx.compose.animation.fadeIn(),
-                    exit = androidx.compose.animation.shrinkVertically() + androidx.compose.animation.fadeOut(),
-                ) {
-                    Text(now.format(DateTimeFormatter.ofPattern("ss")), style = digit.copy(color = mc.copy(alpha = 0.7f)))
-                }
+            Box(Modifier.fillMaxSize().background(Color(0xB0050810)))
+            Box(Modifier.fillMaxSize().then(floatMod)) {
+                NowPlayingView(track, now.format(DateTimeFormatter.ofPattern("HH:mm")), hc, stacked)
             }
         } else {
-            Row(
-                Modifier.align(Alignment.Center).then(tap),
-                verticalAlignment = Alignment.CenterVertically,
+            val place = if (stacked) {
+                Modifier.align(Alignment.TopCenter).padding(top = (h * 0.347f - size * 0.15f - 24f).dp)
+            } else {
+                Modifier.align(Alignment.CenterStart).padding(start = (w * 0.06f).dp)
+            }
+            Column(
+                place.then(floatMod),
+                horizontalAlignment = if (stacked) Alignment.CenterHorizontally else Alignment.Start,
             ) {
-                Text(now.format(DateTimeFormatter.ofPattern("HH")), style = digit.copy(color = hc))
-                Text(":", style = digit.copy(color = colonColor))
-                Text(now.format(DateTimeFormatter.ofPattern("mm")), style = digit.copy(color = mc))
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = showSec,
-                    enter = androidx.compose.animation.expandHorizontally() + androidx.compose.animation.fadeIn(),
-                    exit = androidx.compose.animation.shrinkHorizontally() + androidx.compose.animation.fadeOut(),
-                ) {
-                    Row {
-                        Text(":", style = digit.copy(color = colonColor))
-                        Text(now.format(DateTimeFormatter.ofPattern("ss")), style = digit.copy(color = mc))
+                Text(
+                    dateText,
+                    modifier = Modifier
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ) { onBack() }
+                        .padding(vertical = 6.dp),
+                    style = small.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
+                )
+                if (stacked) {
+                    Text(now.format(DateTimeFormatter.ofPattern("HH:mm")), modifier = tap, style = digit)
+                } else {
+                    Row(modifier = tap, verticalAlignment = Alignment.Bottom) {
+                        Text(now.format(DateTimeFormatter.ofPattern("HH:mm")), style = digit)
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = showSec,
+                            enter = androidx.compose.animation.expandHorizontally() + androidx.compose.animation.fadeIn(),
+                            exit = androidx.compose.animation.shrinkHorizontally() + androidx.compose.animation.fadeOut(),
+                        ) {
+                            val s = size * 0.3f
+                            Text(
+                                ":" + now.format(DateTimeFormatter.ofPattern("ss")),
+                                modifier = Modifier.padding(bottom = (size * 0.12f).dp),
+                                style = digit.copy(fontSize = s.sp, lineHeight = s.sp, color = Accent),
+                            )
+                        }
                     }
                 }
             }
-        }
-        Text(
-            text = now.format(DateTimeFormatter.ofPattern("EEE d MMM")).uppercase(),
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                ) { onBack() }
-                .padding(horizontal = 24.dp, vertical = 14.dp),
-            style = TextStyle(
-                color = Color(0xFFCFCFCF),
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
-                letterSpacing = 3.sp,
-            ),
-        )
-        val unread = CompanionState.total
-        if (unread > 0) {
-            Row(
-                Modifier.align(Alignment.BottomCenter).padding(bottom = 46.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.size(6.dp).clip(RoundedCornerShape(50)).background(hc))
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = if (unread == 1) "1 NEW NOTIFICATION" else "$unread NEW NOTIFICATIONS",
-                    style = TextStyle(color = Color(0xFF9A9A9A), fontSize = 11.sp, letterSpacing = 3.sp),
+            if (stacked) {
+                Image(
+                    painter = painterResource(R.drawable.lock_cut),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
                 )
             }
         }
+        if (stacked) {
+            if (unread > 0) {
+                Text(
+                    notifText,
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 46.dp),
+                    style = small.copy(fontSize = 11.sp),
+                )
+            }
+        } else {
+            Column(Modifier.align(Alignment.BottomStart).padding(start = (w * 0.06f).dp, bottom = 28.dp)) {
+                if (battery.charging) Text("${battery.level}%  CHARGING", style = small.copy(fontSize = 13.sp))
+                if (unread > 0) Text(notifText, style = small.copy(fontSize = 11.sp))
+            }
+        }
     }
+}
+
+/** Slow band of light sweeping through the spotlight beam; keeps the picture alive and spreads OLED wear. */
+@Composable
+private fun BeamSweep(res: Int) {
+    val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "beam")
+    val p by t.animateFloat(
+        0f, 1f,
+        androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.tween(14_000, easing = androidx.compose.animation.core.LinearEasing),
+            androidx.compose.animation.core.RepeatMode.Reverse,
+        ),
+        label = "p",
+    )
+    Image(
+        painter = painterResource(res),
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        modifier = Modifier
+            .fillMaxSize()
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                val cx = size.width * (-0.25f + 1.5f * p)
+                val half = size.width * 0.38f
+                drawRect(
+                    brush = Brush.horizontalGradient(
+                        colors = listOf(Color(0x00FFB27A), Color(0x55FFB27A), Color(0x00FFB27A)),
+                        startX = cx - half,
+                        endX = cx + half,
+                    ),
+                    blendMode = BlendMode.SrcIn,
+                )
+            },
+    )
 }
 
 @Composable

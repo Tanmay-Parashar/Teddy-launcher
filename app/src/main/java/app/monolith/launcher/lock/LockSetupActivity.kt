@@ -100,11 +100,11 @@ private fun SetupScreen(tick: Int) {
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(
-            "LOCK SCREEN",
+            "TEDDY LOCK",
             style = TextStyle(color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Light, letterSpacing = 3.sp),
         )
         Text(
-            "Shows the clock over your normal lock screen. " +
+            "Shows the guitarist wallpaper and clock over your normal lock screen. " +
                 "Your PIN or fingerprint still protects the phone.",
             style = TextStyle(color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp),
         )
@@ -157,28 +157,6 @@ private fun SetupScreen(tick: Int) {
                         fontSize = 12.sp,
                         letterSpacing = 1.sp,
                     ),
-                )
-            }
-        }
-
-        Spacer(Modifier.height(8.dp))
-        Text("LANDSCAPE CLOCK COLOR", style = TextStyle(color = Color.White.copy(alpha = 0.5f), fontSize = 11.sp, letterSpacing = 2.sp))
-        var colorIdx by remember { mutableStateOf(prefs.getInt("lock_color", 0)) }
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(vertical = 8.dp)) {
-            LockColors.forEachIndexed { i, pair ->
-                Box(
-                    Modifier
-                        .size(30.dp)
-                        .clip(androidx.compose.foundation.shape.CircleShape)
-                        .background(pair.first)
-                        .then(
-                            if (i == colorIdx) Modifier.border(2.dp, Color.White, androidx.compose.foundation.shape.CircleShape)
-                            else Modifier
-                        )
-                        .clickable {
-                            colorIdx = i
-                            prefs.edit().putInt("lock_color", i).apply()
-                        }
                 )
             }
         }
