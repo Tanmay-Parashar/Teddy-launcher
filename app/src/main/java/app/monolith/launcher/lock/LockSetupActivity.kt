@@ -307,6 +307,7 @@ internal fun markCompanionPresent(ctx: Context) {
     if (Build.VERSION.SDK_INT < 33) return
     runCatching {
         val cdm = ctx.getSystemService(CompanionDeviceManager::class.java)
-        cdm.myAssociations.forEach { cdm.notifyDeviceAppeared(it.id) }
+        val m = cdm.javaClass.getMethod("notifyDeviceAppeared", Int::class.javaPrimitiveType)
+        cdm.myAssociations.forEach { runCatching { m.invoke(cdm, it.id) } }
     }
 }
