@@ -3,7 +3,12 @@ package app.monolith.launcher.lock
 import app.monolith.launcher.*
 
 import android.content.Context
+import android.companion.AssociationInfo
+import android.companion.AssociationRequest
+import android.companion.CompanionDeviceManager
 import android.content.Intent
+import android.content.IntentSender
+import android.os.Build
 import android.graphics.Color as AColor
 import android.net.Uri
 import android.os.Bundle
@@ -89,6 +94,11 @@ private fun SetupScreen(tick: Int) {
     }
     var enabled by remember { mutableStateOf(prefs.getBoolean("lock_enabled", false)) }
     val pkgUri = Uri.parse("package:${ctx.packageName}")
+    var bump by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val linked = remember(tick, bump) { companionLinked(ctx) }
+    val linkLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartIntentSenderForResult(),
+    ) { bump++ }
     // Coming back from the permission screen: make sure the service is running with its overlay.
     androidx.compose.runtime.LaunchedEffect(tick, overlayOk) {
         if (enabled && overlayOk) startLockService(ctx)
@@ -127,6 +137,15 @@ private fun SetupScreen(tick: Int) {
             done = batteryOk,
             action = "ALLOW",
         ) { ctx.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkgUri)) }
+
+        StepRow(
+            title = "3. Background launch",
+            desc = "Lets Android open the lock screen while another app is in front. Tap Link and confirm the prompt.",
+            done = linked,
+            action = "LINK",
+        ) {
+            linkCompanion(ctx, { sender -> linkLauncher.launch(androidx.activity.result.IntentSenderRequest.Builder(sender).build()) }) { bump++ }
+        }
 
         Spacer(Modifier.height(12.dp))
 
@@ -240,5 +259,54 @@ private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
                 uncheckedTrackColor = Color(0xFF2A2F38),
             ),
         )
+    }
+}
+
+
+/**
+ * Android lets apps that are associated as a "companion device" app start activities from the
+ * background. A self-managed association needs no hardware, only the user's confirmation.
+ */
+internal fun companionLinked(ctx: Context): Boolean {
+    if (Build.VERSION.SDK_INT < 33) return false
+    return runCatching {
+        ctx.getSystemService(CompanionDeviceManager::class.java).myAssociations.isNotEmpty()
+    }.getOrDefault(false)
+}
+
+private fun linkCompanion(ctx: Context, launch: (IntentSender) -> Unit, done: () -> Unit) {
+    if (Build.VERSION.SDK_INT < 33) {
+        LockDiag.note(ctx, "err", "Companion link needs Android 13 or newer")
+        return
+    }
+    runCatching {
+        val cdm = ctx.getSystemService(CompanionDeviceManager::class.java)
+        val req = AssociationRequest.Builder().setSelfManaged(true).setDisplayName("Teddy Lock").build()
+        cdm.associate(
+            req,
+            ctx.mainExecutor,
+            object : CompanionDeviceManager.Callback() {
+                override fun onAssociationPending(intentSender: IntentSender) = launch(intentSender)
+
+                override fun onAssociationCreated(associationInfo: AssociationInfo) {
+                    markCompanionPresent(ctx)
+                    LockDiag.note(ctx, "err", "Companion link created")
+                    done()
+                }
+
+                override fun onFailure(error: CharSequence?) {
+                    LockDiag.note(ctx, "err", "Companion link failed: $error")
+                }
+            },
+        )
+    }.onFailure { LockDiag.note(ctx, "err", "Companion link error: $it") }
+}
+
+/** Tells Android the linked "device" is present, which is what grants the background privileges. */
+internal fun markCompanionPresent(ctx: Context) {
+    if (Build.VERSION.SDK_INT < 33) return
+    runCatching {
+        val cdm = ctx.getSystemService(CompanionDeviceManager::class.java)
+        cdm.myAssociations.forEach { cdm.notifyDeviceAppeared(it.id) }
     }
 }
